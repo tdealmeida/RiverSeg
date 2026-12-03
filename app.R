@@ -279,11 +279,31 @@ ui <- fluidPage(
         )
       ),
       
-      # ADDITIONAL DISPLAY OPTIONS
-      conditionalPanel(
-        condition = "input.Data == 'Exemple'", 
-        checkboxInput("show_geology", "Display geological map", FALSE),   # Allow users to display the geological map.
-        checkboxInput("show_satellite", "Display aerial photograph", FALSE)   # Allow users to display the aerial photograph.
+      # # ADDITIONAL DISPLAY OPTIONS
+      # conditionalPanel(
+      #   condition = "input.Data == 'Exemple'", 
+      #   checkboxInput("show_geology", "Display geological map", FALSE),   # Allow users to display the geological map.
+      #   checkboxInput("show_satellite", "Display aerial photograph", FALSE)   # Allow users to display the aerial photograph.
+      # ),
+      
+      # Basemap selection
+      radioButtons(
+        inputId = "base_map",
+        label = "Basemap",
+        choices = c(
+          # "CartoDB Positron" = "positron",
+          "OpenStreetMap" = "osm",
+          "Satellite imagery" = "satellite"
+        ),
+        selected = "osm",
+        inline = FALSE
+      ),
+      
+      # Additional map layers
+      checkboxInput(
+        inputId = "show_geology",
+        label = "Display geological map (BRGM)",
+        value = FALSE
       ),
       
       # SEGMENTATION ACTIVATION
@@ -1058,89 +1078,230 @@ server <- function(input, output,session) { # The server manages user inputs, re
   #     setView(lng = 2.2137, lat = 46.2276, zoom = 6)
   # })
   
-  output$map <- renderLeaflet({
-    leaflet() %>%
-      addTiles(
-        urlTemplate = paste0(
-          "https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png?key=",
-          Sys.getenv("CARTO_API_KEY")
-        ),
-        attribution = '© CARTO',
-        options = tileOptions(
-          subdomains = "abcd",
-          maxZoom = 20
-        )
-      ) %>%
-      setView(lng = 2.2137, lat = 46.2276, zoom = 6)
-  })
   
-  observe({
-    leafletProxy("map") %>%
-      clearShapes() %>%
-      clearMarkers()
-    
-    if (input$show_geology) {
-      leafletProxy("map") %>%
-        clearShapes() %>%
-        clearMarkers() %>%
-        addWMSTiles(
-          baseUrl = "https://geoservices.brgm.fr/geologie",
-          layers = "SCAN_F_GEOL1M",
-          options = WMSTileOptions(format = "image/png", transparent = TRUE, opacity = 0.2),
-          attribution = "&copy; BRGM"
-        ) %>%
-        addPolylines(data = get_data_axis()$df, lng = ~x, lat = ~y)
-      
-      if (input$segment_button) {
-        leafletProxy("map") %>%
-          addCircleMarkers(data = get_data_axis()$breakpoint, lng = ~x, lat = ~y, radius = 5, color = "red")
-      }
-      
-    } else if (input$show_satellite) {  # Nouvelle condition pour la photographie aérienne
-      leafletProxy("map") %>%
-        clearShapes() %>%
-        clearMarkers() %>%
-        addProviderTiles(providers$Esri.WorldImagery) %>%
-        addPolylines(data = get_data_axis()$df, lng = ~x, lat = ~y)
-      
-      if (input$segment_button) {
-        leafletProxy("map") %>%
-          addCircleMarkers(data = get_data_axis()$breakpoint, lng = ~x, lat = ~y, radius = 5, color = "red")
-      }
-      
-      
-  #   } else {
+  
+  
+  
+  
+  
+  # output$map <- renderLeaflet({
+  #   leaflet() %>%
+  #     addTiles(
+  #       urlTemplate = paste0(
+  #         "https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png?key=",
+  #         Sys.getenv("CARTO_API_KEY")
+  #       ),
+  #       attribution = '© CARTO',
+  #       options = tileOptions(
+  #         subdomains = "abcd",
+  #         maxZoom = 20
+  #       )
+  #     ) %>%
+  #     setView(lng = 2.2137, lat = 46.2276, zoom = 6)
+  # })
+  # 
+  # observe({
+  #   leafletProxy("map") %>%
+  #     clearShapes() %>%
+  #     clearMarkers()
+  #   
+  #   if (input$show_geology) {
   #     leafletProxy("map") %>%
   #       clearShapes() %>%
   #       clearMarkers() %>%
-  #       addProviderTiles(providers$CartoDB.Positron) %>%
+  #       addWMSTiles(
+  #         baseUrl = "https://geoservices.brgm.fr/geologie",
+  #         layers = "SCAN_F_GEOL1M",
+  #         options = WMSTileOptions(format = "image/png", transparent = TRUE, opacity = 0.2),
+  #         attribution = "&copy; BRGM"
+  #       ) %>%
   #       addPolylines(data = get_data_axis()$df, lng = ~x, lat = ~y)
   #     
   #     if (input$segment_button) {
   #       leafletProxy("map") %>%
   #         addCircleMarkers(data = get_data_axis()$breakpoint, lng = ~x, lat = ~y, radius = 5, color = "red")
   #     }
-  #   }
-  # })
+  #     
+  #   } else if (input$show_satellite) {  # Nouvelle condition pour la photographie aérienne
+  #     leafletProxy("map") %>%
+  #       clearShapes() %>%
+  #       clearMarkers() %>%
+  #       addProviderTiles(providers$Esri.WorldImagery) %>%
+  #       addPolylines(data = get_data_axis()$df, lng = ~x, lat = ~y)
+  #     
+  #     if (input$segment_button) {
+  #       leafletProxy("map") %>%
+  #         addCircleMarkers(data = get_data_axis()$breakpoint, lng = ~x, lat = ~y, radius = 5, color = "red")
+  #     }
+  #     
+  #     
+  # #   } else {
+  # #     leafletProxy("map") %>%
+  # #       clearShapes() %>%
+  # #       clearMarkers() %>%
+  # #       addProviderTiles(providers$CartoDB.Positron) %>%
+  # #       addPolylines(data = get_data_axis()$df, lng = ~x, lat = ~y)
+  # #     
+  # #     if (input$segment_button) {
+  # #       leafletProxy("map") %>%
+  # #         addCircleMarkers(data = get_data_axis()$breakpoint, lng = ~x, lat = ~y, radius = 5, color = "red")
+  # #     }
+  # #   }
+  # # })
+  #     
+  #   } else {
+  #     leafletProxy("map") %>%
+  #       clearShapes() %>%
+  #       clearMarkers() %>%
+  #       addPolylines(data = get_data_axis()$df, lng = ~x, lat = ~y)
+  #     
+  #     if (input$segment_button) {
+  #       leafletProxy("map") %>%
+  #         addCircleMarkers(
+  #           data = get_data_axis()$breakpoint,
+  #           lng = ~x,
+  #           lat = ~y,
+  #           radius = 5,
+  #           color = "red"
+  #         )
+  #           }
+  #         }
+  #       })
+  # 
+  
+  # ============================================================
+  # MAP INITIALIZATION
+  # ============================================================
+  
+  output$map <- renderLeaflet({
+    
+    leaflet() %>%
+      addProviderTiles(
+        providers$CartoDB.Positron,
+        group = "Basemap"
+      ) %>%
+      setView(
+        lng = 2.2137,
+        lat = 46.2276,
+        zoom = 6
+      )
+    
+  })
+  
+  
+  # ============================================================
+  # MAP LAYERS AND BASEMAP MANAGEMENT
+  # ============================================================
+  
+  observe({
+    
+    proxy <- leafletProxy("map")
+    
+    # ----------------------------------------------------------
+    # 1. BASEMAP SELECTION
+    # ----------------------------------------------------------
+    
+    proxy %>%
+      clearGroup("Basemap")
+    
+    # if (input$base_map == "positron") {
+    #   
+    #   proxy %>%
+    #     addProviderTiles(
+    #       providers$CartoDB.Positron,
+    #       group = "Basemap"
+    #     )
+    # }
       
-    } else {
-      leafletProxy("map") %>%
-        clearShapes() %>%
-        clearMarkers() %>%
-        addPolylines(data = get_data_axis()$df, lng = ~x, lat = ~y)
+     if (input$base_map == "osm") {
       
-      if (input$segment_button) {
-        leafletProxy("map") %>%
-          addCircleMarkers(
-            data = get_data_axis()$breakpoint,
-            lng = ~x,
-            lat = ~y,
-            radius = 5,
-            color = "red"
-          )
-            }
-          }
-        })
+      proxy %>%
+        addProviderTiles(
+          providers$OpenStreetMap,
+          group = "Basemap"
+        )
+      
+    } else if (input$base_map == "satellite") {
+      
+      proxy %>%
+        addProviderTiles(
+          providers$Esri.WorldImagery,
+          group = "Basemap"
+        )
+    }
+    
+    
+    # ----------------------------------------------------------
+    # 2. GEOLOGICAL MAP (BRGM)
+    # ----------------------------------------------------------
+    
+    proxy %>%
+      clearGroup("Geology")
+    
+    if (isTRUE(input$show_geology)) {
+      
+      proxy %>%
+        addWMSTiles(
+          baseUrl = "https://geoservices.brgm.fr/geologie",
+          layers = "SCAN_F_GEOL1M",
+          group = "Geology",
+          options = WMSTileOptions(
+            format = "image/png",
+            transparent = TRUE,
+            opacity = 0.5
+          ),
+          attribution = "&copy; BRGM"
+        )
+    }
+    
+    
+    # ----------------------------------------------------------
+    # 3. RIVER COURSE
+    # ----------------------------------------------------------
+    
+    proxy %>%
+      clearGroup("River course") %>%
+      addPolylines(
+        data = get_data_axis()$df,
+        lng = ~x,
+        lat = ~y,
+        group = "River course",
+        color = "blue",
+        weight = 3,
+        opacity = 0.9
+      )
+    
+    
+    # ----------------------------------------------------------
+    # 4. CHANGE POINTS
+    # ----------------------------------------------------------
+    
+    proxy %>%
+      clearGroup("Change points")
+    
+    if (isTRUE(input$segment_button)) {
+      
+      proxy %>%
+        addCircleMarkers(
+          data = get_data_axis()$breakpoint,
+          lng = ~x,
+          lat = ~y,
+          group = "Change points",
+          radius = 5,
+          color = "#D7191C",
+          fillColor = "#D7191C",
+          fillOpacity = 1,
+          weight = 1
+        )
+    }
+    
+  })
+  
+  
+  
+  
+  
+  
   
   
   tableau_df1 <- reactive({
